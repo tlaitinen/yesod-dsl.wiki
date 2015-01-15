@@ -32,8 +32,6 @@ entity User {
 -- The essential parts of routes to support data versioning.
 route /users/#UserId {
     delete {
-        require User as u where u.id = $1
-            and u.id in hasWritePerm(userContentId);
         versionId <- insert Version from {
             time = now(),
             userId = $auth.id
