@@ -1,5 +1,6 @@
 ```
--- Version entity tracks who has changed data and when. It also enforces strict ordering for changes.  
+-- Version entity tracks who has changed data and when. 
+-- It also enforces strict ordering for changes.  
 entity Version {
     time UTCTime;
     userId UserId;
@@ -20,9 +21,9 @@ entity User {
 
     name Text;
 
-    -- Checkmark field is used to support (partially) unique index on User's name.
-    -- There may be deleted versions with the same name which have the 'current' 
-    -- field set to Inactive.
+    -- Checkmark field is used to support (partially) unique index
+    -- on User's name. There may be deleted versions with the same 
+    -- name which have the 'current' field set to Inactive.
     current Checkmark default CheckmarkActive;
     unique User current, name;
     deriving Typeable;
