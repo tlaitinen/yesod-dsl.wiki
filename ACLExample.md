@@ -57,8 +57,13 @@ define hasReadPerm(field) =
          and (not (ugc.{field} is Nothing))
          and ug.id = ugc.userGroupId);
 
+-- the following routes illustrate how access to UserGroup
+-- and User entities can be restricted.
+
 route /usergroups {
     get {
+        -- returns UserGroups that the authenticated user
+        -- has read permission
         select ug.id, ug.* from UserGroup as ug
             where ug.id in hasReadPerm(userGroupContentId)
             order by ug.name asc;
@@ -67,6 +72,9 @@ route /usergroups {
 
 route /usergroups/#UserGroupId {
     put {
+        -- the UserGroup is updated only if the authenticated
+        -- user has write permission.
+
         require UserGroup as ug where ug.id = $1 and
             ug.id in hasWritePerm(userGroupContentId);
         update UserGroup identified by $1;
