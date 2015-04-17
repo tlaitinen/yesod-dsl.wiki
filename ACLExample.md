@@ -77,7 +77,7 @@ route /usergroups {
         -- returns UserGroups that the authenticated user
         -- has read permission
         select ug.id, ug.* from UserGroup as ug
-            where ug.id in hasReadPerm(userGroupContentId)
+            where hasReadPerm $auth.id ug.id
             order by ug.name asc;
     }
 }
@@ -88,7 +88,7 @@ route /usergroups/#UserGroupId {
         -- user has write permission.
 
         require UserGroup as ug where ug.id = $1 and
-            ug.id in hasWritePerm(userGroupContentId);
+            hasWritePerm $auth.id ug.id;
         update UserGroup identified by $1;
     }
 }
@@ -96,7 +96,7 @@ route /usergroups/#UserGroupId {
 route /users {
     get {
         select u.id, u.* from User as u
-            where u.id in hasReadPerm(userContentId)
+            where hasReadPerm $auth.id u.id
             order by u.name asc;
     }
 }
@@ -104,7 +104,7 @@ route /users {
 route /usergroups/#UserGroupId {
     put {
         require User as u where u.id = $1 and
-            u.id in hasWritePerm(userContentId);
+            hasWritePerm $auth.id u.id;
         update User identified by $1;
     }
 }
