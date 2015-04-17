@@ -8,27 +8,31 @@ import Handler.Generated.Enums
 
 hasReadPerm :: (UserGroupContentContentIdField e, PersistField (Key e)) => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
 hasReadPerm aId fld = exists $ from $ \ugc -> do
-    where_ $ just fld ==. ugc ^. (userGroupContentContentIdField fld)
+    where_ $ just fld ==. ugc ^. fldName
     where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
         on $ ug ^. UserGroupId ==. ugi ^. UserGroupItemUserGroupId
         where_ $ ugi ^. UserGroupItemUserId ==. aId
-        where_ $ not_ $ isNothing $ ugc ^. (userGroupContentContentIdField fld)
+        where_ $ not_ $ isNothing $ ugc ^. fldName
         where_ $ ugi ^. UserGroupItemDeletedVersionId `is` nothing
         where_ $ ug ^. UserGroupId ==. ugc ^. UserGroupContentUserGroupId
         where_ $ isNothing $ ugc ^. UserGroupContentDeletedVersionId
+    where
+        fldName = userGroupContentContentIdField $ (fromSqlKey 0 :: Key e)
 
 hasWritePerm :: (UserGroupContentContentIdField e, PersistField (Key e))
     => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
 hasWritePerm aId fld = exists $ from $ \ugc -> do
-    where_ $ just fld ==. ugc ^. (userGroupContentContentIdField fld)
+    where_ $ just fld ==. ugc ^. fldName
     where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
         on $ ug ^. UserGroupId ==. ugi ^. UserGroupItemUserGroupId
         where_ $ ugi ^. UserGroupItemUserId ==. aId
         where_ $ ugi ^. UserGroupItemMode ==. val UserGroupModeReadWrite
-        where_ $ not_ $ isNothing $ ugc ^. (userGroupContentContentIdField fld)
+        where_ $ not_ $ isNothing $ ugc ^. fldName
         where_ $ ugi ^. UserGroupItemDeletedVersionId `is` nothing
         where_ $ ug ^. UserGroupId ==. ugc ^. UserGroupContentUserGroupId
         where_ $ isNothing $ ugc ^. UserGroupContentDeletedVersionId
+    where
+        fldName = userGroupContentContentIdField $ (fromSqlKey 0 :: Key e)
 ```
 
 
