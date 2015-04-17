@@ -6,33 +6,33 @@ import Database.Esqueleto
 import Handler.Generated.Internal
 import Handler.Generated.Enums
 
-hasReadPerm :: (UserGroupContentContentIdField e, PersistField (Key e)) => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
+hasReadPermMaybe :: (UserGroupContentContentIdField e, PersistField (Maybe (Key e))) => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Maybe (Key e))) -> SqlExpr (Database.Esqueleto.Value Bool)
 hasReadPerm aId fld = exists $ from $ \ugc -> do
-    where_ $ just fld ==. ugc ^. fldName
+    where_ $ fld ==. ugc ^. (userGroupContentContentIdField fld)
     where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
         on $ ug ^. UserGroupId ==. ugi ^. UserGroupItemUserGroupId
         where_ $ ugi ^. UserGroupItemUserId ==. aId
-        where_ $ not_ $ isNothing $ ugc ^. fldName
+        where_ $ not_ $ isNothing $ ugc ^. (userGroupContentContentIdField fld)
         where_ $ ugi ^. UserGroupItemDeletedVersionId `is` nothing
         where_ $ ug ^. UserGroupId ==. ugc ^. UserGroupContentUserGroupId
         where_ $ isNothing $ ugc ^. UserGroupContentDeletedVersionId
-    where
-        fldName = userGroupContentContentIdField $ (fromSqlKey 0 :: Key e)
+    
+hasReadPerm :: (UserGroupContentContentIdField e, PersistField (Key e))
+        => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
+hasReadPerm aId fld = hasReadPermMaybe aId (just fld)
 
 hasWritePerm :: (UserGroupContentContentIdField e, PersistField (Key e))
     => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
-hasWritePerm aId fld = exists $ from $ \ugc -> do
-    where_ $ just fld ==. ugc ^. fldName
+hasWritePerm aId fld'= let fld = just fld' in exists $ from $ \ugc -> do
+    where_ $ fld ==. ugc ^. (userGroupContentContentIdField fld)
     where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
         on $ ug ^. UserGroupId ==. ugi ^. UserGroupItemUserGroupId
         where_ $ ugi ^. UserGroupItemUserId ==. aId
         where_ $ ugi ^. UserGroupItemMode ==. val UserGroupModeReadWrite
-        where_ $ not_ $ isNothing $ ugc ^. fldName
+        where_ $ not_ $ isNothing $ ugc ^. (userGroupContentContentIdField fld)
         where_ $ ugi ^. UserGroupItemDeletedVersionId `is` nothing
         where_ $ ug ^. UserGroupId ==. ugc ^. UserGroupContentUserGroupId
         where_ $ isNothing $ ugc ^. UserGroupContentDeletedVersionId
-    where
-        fldName = userGroupContentContentIdField $ (fromSqlKey 0 :: Key e)
 ```
 
 
