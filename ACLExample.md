@@ -6,7 +6,7 @@ import Database.Esqueleto
 import Handler.Generated.Internal
 import Handler.Generated.Enums
 
-hasReadPermMaybe :: (UserGroupContentContentIdField e, PersistField (Maybe (Key e))) => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Maybe (Key e))) -> SqlExpr (Database.Esqueleto.Value Bool)
+hasReadPermMaybe :: (UserGroupContentContentIdField e, PersistField (Key e)) => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Maybe (Key e))) -> SqlExpr (Database.Esqueleto.Value Bool)
 hasReadPerm aId fld = exists $ from $ \ugc -> do
     where_ $ fld ==. ugc ^. (userGroupContentContentIdField fld)
     where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
