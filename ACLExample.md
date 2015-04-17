@@ -1,4 +1,40 @@
+Support code in another Haskell module:
+```haskell
+module Handler.ACL where
+import Prelude
+import Database.Esqueleto
+import Handler.Generated.Internal
+import Handler.Generated.Enums
+
+hasReadPerm :: (UserGroupContentContentIdField e, PersistField (Key e)) => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
+hasReadPerm aId fld = exists $ from $ \ugc -> do
+    where_ $ just fld ==. ugc ^. (userGroupContentContentIdField fld)
+    where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
+        on $ ug ^. UserGroupId ==. ugi ^. UserGroupItemUserGroupId
+        where_ $ ugi ^. UserGroupItemUserId ==. aId
+        where_ $ not_ $ isNothing $ ugc ^. (userGroupContentContentIdField fld)
+        where_ $ ugi ^. UserGroupItemDeletedVersionId `is` nothing
+        where_ $ ug ^. UserGroupId ==. ugc ^. UserGroupContentUserGroupId
+        where_ $ isNothing $ ugc ^. UserGroupContentDeletedVersionId
+
+hasWritePerm :: (UserGroupContentContentIdField e, PersistField (Key e))
+    => SqlExpr (Database.Esqueleto.Value (Key User)) -> SqlExpr (Database.Esqueleto.Value (Key e)) -> SqlExpr (Database.Esqueleto.Value Bool)
+hasWritePerm aId fld = exists $ from $ \ugc -> do
+    where_ $ just fld ==. ugc ^. (userGroupContentContentIdField fld)
+    where_ $ exists $ from $ \(ug`InnerJoin` ugi) -> do
+        on $ ug ^. UserGroupId ==. ugi ^. UserGroupItemUserGroupId
+        where_ $ ugi ^. UserGroupItemUserId ==. aId
+        where_ $ ugi ^. UserGroupItemMode ==. val UserGroupModeReadWrite
+        where_ $ not_ $ isNothing $ ugc ^. (userGroupContentContentIdField fld)
+        where_ $ ugi ^. UserGroupItemDeletedVersionId `is` nothing
+        where_ $ ug ^. UserGroupId ==. ugc ^. UserGroupContentUserGroupId
+        where_ $ isNothing $ ugc ^. UserGroupContentDeletedVersionId
 ```
+
+
+```
+import Handler.ACL (hasReadPerm, hasWritePerm);
+
 -- this empty class is used to add references to all entities 
 -- that are instances of Restricted in the entity UserGroupContent
 class Restricted {
@@ -32,30 +68,6 @@ entity User {
     name Text;
     deriving Typeable;
 }
-
--- We define the subqueries hasReadPerm and hasWritePerm
--- for convenience to check the ACL in route handlers.
-
-define hasReadPerm(field) =
-    select ugc.{field} from UserGroupContent as ugc
-    where exists
-        (select from UserGroup as ug
-         inner join UserGroupItem as ugi
-         on ug.id = ugi.userGroupId
-         where ugi.userId = $auth.id
-         and (not (ugc.{field} is Nothing))
-         and ug.id = ugc.userGroupId);
-
-define hasReadPerm(field) =
-    select ugc.{field} from UserGroupContent as ugc
-    where exists
-        (select from UserGroup as ug
-         inner join UserGroupItem as ugi
-         on ug.id = ugi.userGroupId
-         where ugi.userId = $auth.id 
-         and ugi.mode = UserGroupMode.ReadWrite
-         and (not (ugc.{field} is Nothing))
-         and ug.id = ugc.userGroupId);
 
 -- the following routes illustrate how access to UserGroup
 -- and User entities can be restricted.
@@ -98,4 +110,3 @@ route /usergroups/#UserGroupId {
 }
 
 ```
-
